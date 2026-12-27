@@ -22,7 +22,7 @@ USER game-picks
 
 ENV PATH="/venv/bin:$PATH"
 
-CMD ["python3","-m","app.main"]
+CMD ["python3","-m","main"]
 
 EXPOSE 8000
 
