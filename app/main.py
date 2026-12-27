@@ -4,9 +4,14 @@ import os
 import uvicorn
 from fastapi import FastAPI
 
+from .routers.dota import dota_api_router
+# from .routers.league import league_api_router
+
 app = FastAPI()
+app.include_router(dota_api_router)
+# app.include_router(league_api_router)
 service_name = "Game Picks"
-version = "0.1"
+VERSION = "0.1"
 
 @app.get("/")
 async def default_endpoint():
@@ -27,7 +32,7 @@ async def env_endoipnt():
 
 @app.get("/version")
 async def version_endpoint():
-    response = json.dumps({"Version:":version})
+    response = json.dumps({"Version:":VERSION})
     return response
 
 if __name__ == "__main__":
