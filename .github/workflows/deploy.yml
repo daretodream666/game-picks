@@ -1,0 +1,63 @@
+name: Deploy on Prod
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: production
+    
+    steps:
+      - name: Deploy to VPS
+        uses: appleboy/ssh-action@v1.2.0
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          username: ${{ secrets.SSH_USERNAME }}
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          port: ${{ secrets.SSH_PORT }}
+          timeout: 60s
+          command_timeout: 20m
+          script: |
+            set -e
+            
+            echo "🚀 Starting deployment..."
+            
+            DEPLOY_DIR="${{ secrets.DEPLOY_PATH }}"
+            REPO_URL="${{ secrets.REPO_URL }}"
+            
+            # Clone repo if it doesn't exist, otherwise pull latest
+            if [ ! -d "$DEPLOY_DIR/.git" ]; then
+              echo "📦 First deployment - cloning repository..."
+              mkdir -p "$DEPLOY_DIR"
+              git clone "$REPO_URL" "$DEPLOY_DIR"
+              cd "$DEPLOY_DIR"
+              git config --global --add safe.directory "$DEPLOY_DIR"
+            else
+              echo "📥 Pulling latest code..."
+              cd "$DEPLOY_DIR"
+              git pull origin main
+            fi
+            
+            # Stop existing containers gracefully
+            echo "🛑 Stopping existing containers..."
+            docker compose down --remove-orphans || true
+            
+            # Build and start containers
+            echo "🔨 Building and starting containers..."
+            docker compose up -d --build
+            
+            # Wait for containers to be healthy
+            echo "⏳ Waiting for containers to start..."
+            sleep 10
+            
+            # Check container status
+            echo "📊 Container status:"
+            docker compose ps
+            
+            # Clean up old images and containers
+            echo "🧹 Cleaning up..."
+            docker system prune -f --volumes
+            
+            echo "✅ Deployment completed successfully!"
