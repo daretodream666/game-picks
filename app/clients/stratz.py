@@ -1,10 +1,10 @@
 import aiohttp
-import json
-from .core.config import settings
+
+from app.core.config import Settings
 
 class StratzClient:
     def __init__(self):
-        self.api_key = settings.STRATZ_API_KEY
+        self.api_key = Settings().stratz_api_key
         self.headers = {"Authorization" : f"Bearer {self.api_key}"}
         self.session: aiohttp.ClientSession | None = None
 

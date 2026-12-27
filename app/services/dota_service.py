@@ -1,7 +1,8 @@
-from .schemas.dota import DotaRequest
-from .clients.stratz import StratzClient as stratz
 import json
 from collections import defaultdict
+
+from app.clients.stratz import StratzClient as stratz
+from app.schemas.dota import DotaRequest
 
 MIN_PCT = 5.00
 MIN_COUNT = 150

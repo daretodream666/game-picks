@@ -1,6 +1,7 @@
 from fastapi import APIRouter
-from ..schemas.league import LeagueRequest, LeagueResponse
-import services.league_service as league_service
+
+from app.schemas.league import LeagueRequest, LeagueResponse
+from app.services import league_service
 
 league_api_router = APIRouter(prefix="/api/league")
 

@@ -1,18 +1,40 @@
 name: Deploy on Prod
 on:
+  pull_request:
+    branches:
+      - main
   push:
     branches:
       - main
   workflow_dispatch:
+
 jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and check the backend
+        run: docker compose up --build --wait --wait-timeout 60
+      - name: Show startup errors
+        if: failure()
+        run: docker compose logs --tail=100 backend
+
   deploy:
+    needs: smoke
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    concurrency: production
     runs-on: ubuntu-latest
     environment: production
-    
+
     steps:
       - name: Deploy to VPS
         uses: appleboy/ssh-action@v1.2.0
+        env:
+          DEPLOY_DIR: ${{ secrets.DEPLOY_PATH }}
+          REPO_URL: ${{ secrets.REPO_URL }}
+          DEPLOY_SHA: ${{ github.sha }}
         with:
+          envs: DEPLOY_DIR,REPO_URL,DEPLOY_SHA
           host: ${{ secrets.SSH_HOST }}
           username: ${{ secrets.SSH_USERNAME }}
           key: ${{ secrets.SSH_PRIVATE_KEY }}
@@ -20,44 +42,24 @@ jobs:
           timeout: 60s
           command_timeout: 20m
           script: |
-            set -e
-            
-            echo "🚀 Starting deployment..."
-            
-            DEPLOY_DIR="${{ secrets.DEPLOY_PATH }}"
-            REPO_URL="${{ secrets.REPO_URL }}"
-            
-            # Clone repo if it doesn't exist, otherwise pull latest
+            set -eu
+            : "${DEPLOY_DIR:?Missing DEPLOY_PATH}"
+
             if [ ! -d "$DEPLOY_DIR/.git" ]; then
-              echo "📦 First deployment - cloning repository..."
-              mkdir -p "$DEPLOY_DIR"
-              git clone "$REPO_URL" "$DEPLOY_DIR"
-              cd "$DEPLOY_DIR"
-              git config --global --add safe.directory "$DEPLOY_DIR"
-            else
-              echo "📥 Pulling latest code..."
-              cd "$DEPLOY_DIR"
-              git pull origin main
+              git clone --branch main "$REPO_URL" "$DEPLOY_DIR"
             fi
-            
-            # Stop existing containers gracefully
-            echo "🛑 Stopping existing containers..."
-            docker compose down --remove-orphans || true
-            
-            # Build and start containers
-            echo "🔨 Building and starting containers..."
-            docker compose up -d --build
-            
-            # Wait for containers to be healthy
-            echo "⏳ Waiting for containers to start..."
-            sleep 10
-            
-            # Check container status
-            echo "📊 Container status:"
+            cd "$DEPLOY_DIR"
+            git fetch origin main
+            if [ "$(git rev-parse FETCH_HEAD)" != "$DEPLOY_SHA" ]; then
+              echo "main has changed since the smoke test. Skipping deployment."
+              exit 0
+            fi
+            git merge --ff-only "$DEPLOY_SHA"
+            test "$(git rev-parse HEAD)" = "$DEPLOY_SHA"
+
+            if ! docker compose up --build --wait --wait-timeout 60; then
+              docker compose ps -a
+              docker compose logs --tail=100 backend
+              exit 1
+            fi
             docker compose ps
-            
-            # Clean up old images and containers
-            echo "🧹 Cleaning up..."
-            docker system prune -f --volumes
-            
-            echo "✅ Deployment completed successfully!"

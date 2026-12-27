@@ -1,7 +1,9 @@
-version: "3"
-
 services:
   backend:
-    build: app/
-    ports: 
-    - 8000:8000
+    build:
+      context: .
+      dockerfile: app/Dockerfile
+    environment:
+      - STRATZ_API_KEY
+    ports:
+      - "8000:8000"
