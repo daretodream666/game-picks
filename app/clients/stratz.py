@@ -1,6 +1,6 @@
 import aiohttp
 import json
-from ..core.config import settings
+from .core.config import settings
 
 class StratzClient:
     def __init__(self):

@@ -1,5 +1,5 @@
-from ..schemas.dota import DotaRequest
-from ..clients.stratz import StratzClient as stratz
+from .schemas.dota import DotaRequest
+from .clients.stratz import StratzClient as stratz
 import json
 from collections import defaultdict
 

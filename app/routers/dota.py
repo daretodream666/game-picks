@@ -1,8 +1,8 @@
 from fastapi import APIRouter
 
-from ..schemas.dota import DotaRequest, DotaResponse
+from .schemas.dota import DotaRequest, DotaResponse
 
-from ..services.dota_service import DotaService
+from .services.dota_service import DotaService
 
 dota_api_router = APIRouter(prefix="/api/dota")
 
