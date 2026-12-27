@@ -4,8 +4,8 @@ import os
 import uvicorn
 from fastapi import FastAPI
 
-from .routers.dota import dota_api_router
-# from .routers.league import league_api_router
+from routers.dota import dota_api_router
+# from routers.league import league_api_router
 
 app = FastAPI()
 app.include_router(dota_api_router)
